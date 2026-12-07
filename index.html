@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kantor AI — Virtual Studio</title>
+<title>Kantor AI — Huda Virtual Studio</title>
 <style>
 :root{--tinta:#1e293b;--aksen:#0d9488;--galat:#dc2626;--garis:#e2e8f0;--panel:#ffffff}
 *{box-sizing:border-box}
@@ -260,7 +260,7 @@ function suasana() {
   matahari.color.set(malam ? 0x818cf8 : 0xfffbeb);
   if (jendelaMat) jendelaMat.color.set(malam ? 0x1e1b4b : 0x7dd3fc);
 
-  const r = { buka: ["OPEN • STUDIO", "#0d9488"], istirahat: ["COFFEE BREAK", "#d97706"], tutup: ["CLOSED • NIGHT", "#dc2626"] }[S.mode];
+  const r = { buka: ["OPEN • HUDA STUDIO", "#0d9488"], istirahat: ["COFFEE BREAK", "#d97706"], tutup: ["CLOSED • NIGHT", "#dc2626"] }[S.mode];
   const c = signCv.getContext("2d");
   c.fillStyle = "#0f172a"; c.fillRect(0, 0, 320, 80);
   c.fillStyle = r[1]; c.fillRect(6, 6, 308, 68);
