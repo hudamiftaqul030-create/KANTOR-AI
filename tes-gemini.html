@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes API Gemini</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; line-height: 1.5; }
+  label { display: block; margin-top: 14px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; margin-top: 4px; }
+  button { margin-top: 18px; padding: 12px 20px; font-size: 16px; }
+  pre { white-space: pre-wrap; word-break: break-word; padding: 12px; border: 1px solid GrayText; border-radius: 6px; min-height: 3em; }
+</style>
+</head>
+<body>
+<h1>Tes API Gemini</h1>
+<p>Key hanya dipakai di halaman ini dan tidak disimpan.</p>
+
+<label for="key">API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="Tempel API key di sini">
+
+<label for="model">Nama model</label>
+<input id="model" value="gemini-2.5-flash-lite">
+
+<button id="go">Kirim tes</button>
+
+<h2>Hasil</h2>
+<pre id="out">Belum ada tes.</pre>
+
+<script>
+const out = document.getElementById("out");
+document.getElementById("go").addEventListener("click", async () => {
+  const key = document.getElementById("key").value.trim();
+  const model = document.getElementById("model").value.trim();
+  if (!key || !model) { out.textContent = "Isi API key dan nama model dulu."; return; }
+  out.textContent = "Mengirim...";
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Balas dengan satu kata: halo" }] }] })
+      }
+    );
+    const data = await res.json();
+    if (res.ok) {
+      const text = data.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "(jawaban kosong)";
+      out.textContent = "BERHASIL (status " + res.status + ")\nJawaban model: " + text;
+    } else {
+      out.textContent = "GAGAL (status " + res.status + ")\n" + (data.error?.message || JSON.stringify(data));
+    }
+  } catch (e) {
+    out.textContent = "Tidak bisa terhubung: " + e.message;
+  }
+});
+</script>
+</body>
+</html>
