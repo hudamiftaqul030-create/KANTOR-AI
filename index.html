@@ -12,11 +12,12 @@ body{font-family:system-ui,sans-serif;color:var(--tinta);line-height:1.5;backgro
 #app{display:flex;height:100dvh}
 #scene{flex:1;position:relative;overflow:hidden;min-width:0}
 #scene canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#chip{position:absolute;left:12px;top:12px;max-width:calc(100% - 100px);background:rgba(255,255,255,.92);border-radius:10px;padding:8px 12px;font-weight:600;font-size:.9rem}
-#chip button{margin:6px 0 0;padding:6px 12px;font-size:.85rem}
+#chip{position:absolute;left:12px;top:12px;max-width:calc(100% - 100px);background:rgba(255,255,255,.92);border-radius:10px;padding:8px 12px;font-weight:600;font-size:.85rem;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#chip button{margin:6px 0 0;padding:5px 10px;font-size:.8rem}
+#absensi{display:block;font-weight:400;font-size:.78rem;color:#4a5d66;margin-top:2px}
 .label{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;font-size:12px;white-space:nowrap}
 .label b{display:block;background:rgba(29,43,51,.85);color:#fff;border-radius:6px;padding:1px 8px}
-.label span{display:inline-block;background:#fff;border-radius:6px;padding:1px 8px;margin-top:3px;font-weight:600}
+.label span{display:inline-block;background:#fff;border-radius:6px;padding:1px 8px;margin-top:3px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .label span:empty{display:none}
 #tombolPanel{position:absolute;right:12px;top:12px;display:none}
 aside{width:370px;background:#fff;border-left:1px solid var(--garis);display:flex;flex-direction:column;min-height:0}
@@ -35,8 +36,8 @@ button.kedua{background:#5b6b73}
 button:disabled{opacity:.5}
 small{color:#566770;display:block;margin-top:4px}
 details{margin-top:10px;border:1px solid var(--garis);border-radius:8px;padding:8px 12px}
-summary{font-weight:600}
-.hasil{white-space:pre-wrap;word-break:break-word;margin-top:8px}
+summary{font-weight:600;cursor:pointer}
+.hasil{white-space:pre-wrap;word-break:break-word;margin-top:8px;font-size:.92rem}
 #galat{color:var(--galat);margin-top:12px;font-weight:600}
 @media (max-width:860px){
   #tombolPanel{display:block}
@@ -48,45 +49,50 @@ summary{font-weight:600}
 <body>
 <div id="app">
   <div id="scene">
-    <div id="chip"><span id="info"></span><br><button id="paksa" hidden>Buka kantor sekarang</button></div>
+    <div id="chip">
+      <span id="info"></span>
+      <span id="absensi">Memeriksa shift otomatis...</span>
+      <button id="paksa" hidden>Buka kantor sekarang</button>
+    </div>
     <button id="tombolPanel">Panel</button>
   </div>
   <aside id="panel">
     <nav>
-      <button data-tab="tugas" aria-selected="true">Tugas</button>
-      <button data-tab="hasil" aria-selected="false">Hasil</button>
+      <button data-tab="hasil" aria-selected="true">Hasil</button>
+      <button data-tab="tugas" aria-selected="false">Tugas</button>
       <button data-tab="atur" aria-selected="false">Pengaturan</button>
       <button data-tab="tampil" aria-selected="false">Tampilan</button>
     </nav>
 
-    <section class="tab" id="t-tugas">
-      <h2>Beri tugas</h2>
-      <p>Peneliti, penulis, lalu reviewer mengerjakannya bergantian. Saat limit habis, karyawan pulang.</p>
+    <section class="tab" id="t-hasil">
+      <h2>Hasil kerja</h2>
+      <small id="info-laporan">Menampilkan laporan otomatis harian atau tugas manual.</small>
+      <details id="d-peneliti" open><summary>1. Peneliti (Riset Tren)</summary><div class="hasil">Belum ada data.</div></details>
+      <details id="d-penulis"><summary>2. Penulis (Konsep & Ide)</summary><div class="hasil">Belum ada data.</div></details>
+      <details id="d-reviewer" open><summary>3. Reviewer (Final Siap Pitch)</summary><div class="hasil">Belum ada data.</div></details>
+    </section>
+
+    <section class="tab" id="t-tugas" hidden>
+      <h2>Beri tugas mendadak</h2>
+      <p>Peneliti, penulis, lalu reviewer mengerjakannya bergantian. Saat limit habis, karyawan istirahat atau pulang.</p>
       <label for="topik">Topik atau tugas</label>
-      <textarea id="topik" rows="4" placeholder="Contoh: manfaat tidur siang untuk produktivitas"></textarea>
+      <textarea id="topik" rows="4" placeholder="Contoh: ide kampanye visual untuk kopi lokal Blitar"></textarea>
       <button id="mulai">Mulai kerja</button>
       <div id="galat" role="alert"></div>
     </section>
 
-    <section class="tab" id="t-hasil" hidden>
-      <h2>Hasil kerja</h2>
-      <details id="d-peneliti"><summary>Peneliti</summary><div class="hasil"></div></details>
-      <details id="d-penulis"><summary>Penulis</summary><div class="hasil"></div></details>
-      <details id="d-reviewer"><summary>Hasil akhir dari reviewer</summary><div class="hasil"></div></details>
-    </section>
-
     <section class="tab" id="t-atur" hidden>
-      <h2>Pengaturan</h2>
+      <h2>Pengaturan Manual</h2>
       <label for="key">API key Gemini</label>
       <input id="key" type="password" autocomplete="off">
       <small>Disimpan hanya di browser tabletmu.</small>
       <label for="model">Nama model</label>
       <input id="model" type="text" value="gemini-3.5-flash-lite">
       <div class="baris">
-        <div><label for="rpm">Batas per menit</label><input id="rpm" type="number" min="0" inputmode="numeric"></div>
-        <div><label for="rpd">Batas per hari</label><input id="rpd" type="number" min="0" inputmode="numeric"></div>
+        <div><label for="rpm">Batas per menit</label><input id="rpm" type="number" min="0" value="5" inputmode="numeric"></div>
+        <div><label for="rpd">Batas per hari</label><input id="rpd" type="number" min="0" value="20" inputmode="numeric"></div>
       </div>
-      <small>Opsional. Isi sesuai halaman Rate limit di AI Studio. Kalau kosong, kantor tutup sendiri saat Google menolak permintaan (kode 429).</small>
+      <small>Opsional. Jika batas tercapai, karyawan akan masuk mode "Mikir / Istirahat" sampai limit pulih.</small>
       <button id="simpan">Simpan</button>
     </section>
 
@@ -108,18 +114,18 @@ const AISLE = 1.5, SEATZ = -2.25, PINTU_X = -8.8;
 /* ---------- Karyawan ---------- */
 const AGEN = [
   { id: "peneliti", nama: "Peneliti", warna: 0x1f8a8a, rambut: 0x3b2a20, kx: -4,
-    peran: "Kamu peneliti. Kumpulkan 6 sampai 8 poin kunci tentang topik yang diberikan, ringkas, dalam bahasa Indonesia. Jika tidak yakin pada suatu fakta, tulis \"(belum pasti)\" di poin itu.",
+    peran: "Kamu peneliti industri kreatif. Kumpulkan 6 poin kunci tentang topik yang diberikan, ringkas, dalam bahasa Indonesia.",
     buat: (t) => t },
   { id: "penulis", nama: "Penulis", warna: 0x7a5fb0, rambut: 0x8a4b2a, kx: 0,
-    peran: "Kamu penulis. Tulis draf yang jelas dan enak dibaca dalam bahasa Indonesia, hanya berdasarkan bahan yang diberikan.",
-    buat: (t, h) => "Topik: " + t + "\n\nBahan dari peneliti:\n" + h.peneliti + "\n\nTulis draf sekitar 200 kata." },
+    peran: "Kamu penulis kreatif. Tulis draf konsep yang jelas dan enak dibaca dalam bahasa Indonesia berdasarkan bahan peneliti.",
+    buat: (t, h) => "Topik: " + t + "\n\nBahan dari peneliti:\n" + h.peneliti + "\n\nTulis draf sekitar 180 kata." },
   { id: "reviewer", nama: "Reviewer", warna: 0xc46a3b, rambut: 0x1d1d1d, kx: 4,
-    peran: "Kamu reviewer yang teliti. Bandingkan draf dengan bahan, perbaiki bagian yang keliru atau tidak didukung bahan, lalu tulis versi akhir.",
-    buat: (t, h) => "Topik: " + t + "\n\nBahan:\n" + h.peneliti + "\n\nDraf:\n" + h.penulis + "\n\nTulis versi akhir, lalu tutup dengan satu baris yang diawali \"Catatan:\" berisi perubahan yang kamu buat." }
+    peran: "Kamu Creative Director (Reviewer). Pertajam draf agar siap dipresentasikan ke klien, lalu tutup dengan 1 baris 'Catatan:' berisi perbaikanmu.",
+    buat: (t, h) => "Topik: " + t + "\n\nBahan:\n" + h.peneliti + "\n\nDraf:\n" + h.penulis }
 ];
 AGEN.forEach(a => { a.x = a.kx; a.z = SEATZ; a.wp = []; a.status = "idle"; a.ada = true; a.keluar = false; });
 
-/* ---------- Jam kerja (status kantor) ---------- */
+/* ---------- Jam kerja & Limit Gemini ---------- */
 function tanggalPT() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); }
 function tengahMalamPT() {
   const bagian = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "numeric", second: "numeric", hour12: false }).formatToParts(new Date());
@@ -172,13 +178,30 @@ function perbarui() {
   if (S.mode !== "buka" && Date.now() >= S.sampai) setMode("buka");
   const rpd = +$("rpd").value || 0;
   let t;
-  if (S.mode === "buka") t = "Kantor buka. Panggilan hari ini: " + S.hari + (rpd ? " dari " + rpd : "") + ".";
-  else if (S.mode === "istirahat") t = "Istirahat sebentar. Lanjut dalam " + sisaTeks(S.sampai - Date.now()) + ".";
-  else t = "Kantor tutup, karyawan pulang. Buka lagi pukul " + new Date(S.sampai).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " (sekitar " + sisaTeks(S.sampai - Date.now()) + " lagi).";
+  if (S.mode === "buka") t = "🟢 Kantor Buka • Kuota manual: " + S.hari + (rpd ? "/" + rpd : "");
+  else if (S.mode === "istirahat") t = "⏳ Limit API (Mikir keras...) • Lanjut " + sisaTeks(S.sampai - Date.now());
+  else t = "🔴 Kantor Tutup (Limit Harian) • Buka pukul " + new Date(S.sampai).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
   $("info").textContent = t;
   $("paksa").hidden = S.mode === "buka";
 }
 setInterval(perbarui, 1000);
+
+/* ---------- Muat Laporan Otomatis dari GitHub Actions ---------- */
+async function muatLaporanOtomatis() {
+  try {
+    const res = await fetch("laporan.json?t=" + Date.now());
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    $("absensi").textContent = `Shift Bot (${data.tanggal}): Masuk ${data.jam_masuk} • Pulang ${data.jam_pulang}`;
+    $("info-laporan").textContent = `Laporan Otomatis Industri Kreatif (${data.tanggal})`;
+    if (data.peneliti) $("d-peneliti").querySelector(".hasil").textContent = data.peneliti;
+    if (data.penulis) $("d-penulis").querySelector(".hasil").textContent = data.penulis;
+    if (data.reviewer) $("d-reviewer").querySelector(".hasil").textContent = data.reviewer;
+    AGEN.forEach(a => { if (data[a.id]) a.status = "selesai"; });
+  } catch (e) {
+    $("absensi").textContent = "Shift Bot: Menunggu jadwal otomatis jam 07:00 WIB";
+  }
+}
 
 /* ---------- Dunia 3D ---------- */
 let scene, camera, renderer, ambient, matahari, signTex, signCv;
@@ -196,11 +219,11 @@ function suasana() {
   ambient.intensity = malam ? 0.35 : 0.75;
   matahari.intensity = malam ? 0.15 : 0.7;
   matahari.color.set(malam ? 0x6f86c8 : 0xffffff);
-  const r = { buka: ["Buka", "#3b9b5b"], istirahat: ["Istirahat", "#e0a526"], tutup: ["Tutup", "#c2483d"] }[S.mode];
+  const r = { buka: ["BUKA", "#3b9b5b"], istirahat: ["MIKIR...", "#e0a526"], tutup: ["TUTUP", "#c2483d"] }[S.mode];
   const c = signCv.getContext("2d");
   c.fillStyle = "#1d2b33"; c.fillRect(0, 0, 300, 80);
   c.fillStyle = r[1]; c.fillRect(8, 8, 284, 64);
-  c.fillStyle = "#fff"; c.font = "bold 38px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(r[0], 150, 54);
+  c.fillStyle = "#fff"; c.font = "bold 36px system-ui, sans-serif"; c.textAlign = "center"; c.fillText(r[0], 150, 53);
   signTex.needsUpdate = true;
 }
 function buatOrang(a) {
@@ -285,8 +308,8 @@ function warnaLayar(a) {
   return { kerja: 0xe0a526, selesai: 0x3b9b5b, galat: 0xc2483d }[a.status] || 0x26343c;
 }
 function teksBubble(a) {
-  if (S.mode === "istirahat") return "Istirahat";
-  return { kerja: "Bekerja…", selesai: "Selesai", galat: "Gagal" }[a.status] || "";
+  if (S.mode === "istirahat") return "💭 Mikir (Limit)...";
+  return { kerja: "⌨️ Bekerja…", selesai: "✅ Selesai", galat: "❌ Gagal" }[a.status] || "";
 }
 function gerak(a, dt) {
   if (!a.wp.length) return false;
@@ -316,8 +339,9 @@ function loop(now) {
       a.g.rotation.y = Math.PI;
       a.kakiK.rotation.x = a.kakiR.rotation.x = -1.45;
       const ketik = a.status === "kerja" && S.mode === "buka";
-      a.lenganK.rotation.x = ketik ? -1.2 + Math.sin(t * 10) * 0.18 : -0.6;
-      a.lenganR.rotation.x = ketik ? -1.2 - Math.sin(t * 10) * 0.18 : -0.6;
+      const mikir = S.mode === "istirahat";
+      a.lenganK.rotation.x = ketik ? -1.2 + Math.sin(t * 10) * 0.18 : (mikir ? -0.9 : -0.6);
+      a.lenganR.rotation.x = ketik ? -1.2 - Math.sin(t * 10) * 0.18 : (mikir ? -1.4 + Math.sin(t * 2) * 0.05 : -0.6);
     }
     a.layar.material.color.set(warnaLayar(a));
     const v = new THREE.Vector3(a.x, 2.2, a.z).project(camera);
@@ -332,7 +356,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-/* ---------- Panggilan ke Gemini ---------- */
+/* ---------- Panggilan ke Gemini Manual ---------- */
 const jeda = ms => new Promise(r => setTimeout(r, ms));
 async function panggil(model, key, sistem, teks) {
   const res = await fetch(
@@ -359,8 +383,12 @@ async function panggil(model, key, sistem, teks) {
   return parts.map(p => p.text || "").join("");
 }
 
-/* ---------- Alur kerja ---------- */
+/* ---------- Alur kerja Manual ---------- */
 let tugas = null, sibuk = false;
+function bukaTab(nama) {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === nama));
+  document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "t-" + nama);
+}
 async function jalan() {
   if (sibuk || !tugas) return;
   sibuk = true; $("mulai").disabled = true;
@@ -381,46 +409,49 @@ async function jalan() {
       a.status = "selesai"; tugas.idx++;
       await jeda(1500);
     }
-    $("d-reviewer").open = true; $("galat").textContent = ""; tampilTab("hasil");
-  } catch (e) { $("galat").textContent = e.message; tampilTab("tugas"); }
-  tugas = null; sibuk = false; $("mulai").disabled = false;
+    $("d-reviewer").open = true;
+    bukaTab("hasil");
+  } catch (e) {
+    $("galat").textContent = e.message;
+  } finally {
+    sibuk = false; $("mulai").disabled = false;
+  }
 }
 
-/* ---------- Panel samping ---------- */
-function tampilTab(nama) {
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === nama));
-  document.querySelectorAll(".tab").forEach(s => { s.hidden = s.id !== "t-" + nama; });
-}
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => tampilTab(b.dataset.tab)));
+/* ---------- Event UI ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => bukaTab(b.dataset.tab)));
 $("tombolPanel").addEventListener("click", () => $("panel").classList.toggle("terbuka"));
+$("paksa").addEventListener("click", () => setMode("buka"));
+$("mulai").addEventListener("click", () => {
+  $("galat").textContent = "";
+  const topik = $("topik").value.trim();
+  if (!$("key").value.trim()) { $("galat").textContent = "Isi API key Gemini dulu di tab Pengaturan."; return; }
+  if (!topik) { $("galat").textContent = "Tulis topik atau tugas dulu."; return; }
+  AGEN.forEach(a => { a.status = "idle"; $("d-" + a.id).querySelector(".hasil").textContent = "Menunggu giliran..."; });
+  $("info-laporan").textContent = "Tugas manual: " + topik;
+  tugas = { topik, idx: 0, hasil: {} };
+  jalan();
+});
+$("simpan").addEventListener("click", () => {
+  localStorage.setItem("k_cfg", JSON.stringify({ key: $("key").value, model: $("model").value, rpm: $("rpm").value, rpd: $("rpd").value }));
+  alert("Pengaturan disimpan di browser.");
+});
 document.querySelectorAll("[data-kam]").forEach(b => b.addEventListener("click", () => {
   const k = KAM[b.dataset.kam]; tgt.az = k[0]; tgt.el = k[1]; tgt.r = k[2]; $("zoom").value = k[2];
 }));
-$("zoom").addEventListener("input", () => { tgt.r = +$("zoom").value; });
+$("zoom").addEventListener("input", e => { tgt.r = +e.target.value; });
 
-try { ["key", "model", "rpm", "rpd"].forEach(id => { const v = localStorage.getItem("g_" + id); if (v) $(id).value = v; }); } catch (e) {}
-function simpanPengaturan() { try { ["key", "model", "rpm", "rpd"].forEach(id => localStorage.setItem("g_" + id, $(id).value.trim())); } catch (e) {} }
-$("simpan").addEventListener("click", () => { simpanPengaturan(); tampilTab("tugas"); });
-$("mulai").addEventListener("click", () => {
-  const topik = $("topik").value.trim();
-  if (!$("key").value.trim() || !$("model").value.trim()) { $("galat").textContent = "Isi API key dan nama model dulu di tab Pengaturan."; return; }
-  if (!topik) { $("galat").textContent = "Isi topik dulu."; return; }
-  simpanPengaturan();
-  AGEN.forEach(a => { a.status = "idle"; $("d-" + a.id).querySelector(".hasil").textContent = ""; });
-  tugas = { topik: topik, hasil: {}, idx: 0 };
-  $("galat").textContent = S.mode === "buka" ? "" : "Kantor sedang tidak buka. Tugasmu masuk antrian dan dikerjakan saat kantor buka lagi, selama halaman ini tetap terbuka.";
-  $("panel").classList.remove("terbuka");
-  jalan();
-});
-$("paksa").addEventListener("click", () => setMode("buka"));
+try {
+  const cfg = JSON.parse(localStorage.getItem("k_cfg") || "{}");
+  if (cfg.key) $("key").value = cfg.key;
+  if (cfg.model) $("model").value = cfg.model;
+  if (cfg.rpm) $("rpm").value = cfg.rpm;
+  if (cfg.rpd) $("rpd").value = cfg.rpd;
+} catch (e) {}
 
-if (!$("key").value) tampilTab("atur");
+bangunKantor();
 perbarui();
-if (window.THREE) {
-  try { bangunKantor(); } catch (e) { $("scene").insertAdjacentHTML("beforeend", "<p style='padding:70px 16px'>Tampilan 3D tidak bisa dimuat di perangkat ini. Panel di samping tetap bisa dipakai.</p>"); }
-} else {
-  $("scene").insertAdjacentHTML("beforeend", "<p style='padding:70px 16px'>Pustaka 3D gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</p>");
-}
+muatLaporanOtomatis();
 </script>
 </body>
 </html>
