@@ -16,7 +16,7 @@ tanggal_hari_ini = datetime.now(wib).strftime("%d %b %Y")
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
-MODEL_ID = "gemini-3.8-flash"
+MODEL_ID = "gemini-3.5-flash-lite"
 
 def ambil_rss(url, limit=5):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
@@ -32,73 +32,57 @@ def ambil_rss(url, limit=5):
 rss_url = "https://news.google.com/rss/search?q=industri+kreatif+OR+desain+grafis+OR+event+production+when:1d&hl=id&gl=ID&ceid=ID:id"
 bahan_mentah = ambil_rss(rss_url)
 
-# --- AGEN 1 BEKERJA ---
-mulai_agen_1 = jam_sekarang()
-prompt_agen_1 = f"""
-Kamu adalah Creative Director di agensi visual & event. 
-Analisis headline industri kreatif hari ini:
-{bahan_mentah}
+# 1. PENELITI
+res_peneliti = client.models.generate_content(
+    model=MODEL_ID,
+    contents=f"Kamu peneliti industri kreatif. Kumpulkan 5 poin kunci dari berita hari ini:\n{bahan_mentah}\nRingkas dalam bahasa Indonesia tanpa simbol bintang ganda."
+).text
 
-Tugas: Pilih 2 insight paling relevan dan jelaskan cara agensi memanfaatkannya untuk konten atau penawaran klien. Maksimal 130 kata, bahasa Indonesia lugas tanpa simbol bintang ganda.
-"""
-res_agen_1 = client.models.generate_content(model=MODEL_ID, contents=prompt_agen_1).text
-selesai_agen_1 = jam_sekarang()
+time.sleep(20) # Karyawan istirahat / cooldown RPM
 
-# --- COOLDOWN / KARYAWAN MIKIR (Menyesuaikan Limit Free Tier RPM) ---
-time.sleep(20)
+# 2. PENULIS
+res_penulis = client.models.generate_content(
+    model=MODEL_ID,
+    contents=f"Kamu penulis kreatif. Berdasarkan bahan peneliti ini:\n{res_peneliti}\nBuat 1 ide konsep konten video pendek dan 1 ide aktivasi visual/event untuk klien minggu ini. Bahasa Indonesia lugas tanpa simbol bintang ganda."
+).text
 
-# --- AGEN 2 BEKERJA ---
-mulai_agen_2 = jam_sekarang()
-prompt_agen_2 = f"""
-Berdasarkan laporan tren ini:
-{res_agen_1}
+time.sleep(20) # Karyawan istirahat / cooldown RPM
 
-Buat 1 ide konsep video pendek (Reels/TikTok) dan 1 ide aktivasi acara/visual yang bisa dijual ke klien minggu ini. Poin singkat, maksimal 130 kata, tanpa simbol bintang ganda.
-"""
-res_agen_2 = client.models.generate_content(model=MODEL_ID, contents=prompt_agen_2).text
-selesai_agen_2 = jam_sekarang()
+# 3. REVIEWER
+res_reviewer = client.models.generate_content(
+    model=MODEL_ID,
+    contents=f"Kamu reviewer agensi kreatif. Evaluasi draf penulis ini:\n{res_penulis}\nPerbaiki agar lebih tajam dan siap ditawarkan ke klien, lalu tutup dengan 1 baris 'Catatan:'. Tanpa simbol bintang ganda."
+).text
 
 waktu_pulang = jam_sekarang()
 
-# Simpan log lengkap ke laporan.json
 laporan_data = {
     "tanggal": tanggal_hari_ini,
     "jam_masuk": waktu_masuk,
     "jam_pulang": waktu_pulang,
     "cooldown_detik": 20,
-    "divisi_trend": {
-        "nama": "Creative Trend Analyst",
-        "mulai": mulai_agen_1,
-        "selesai": selesai_agen_1,
-        "hasil": res_agen_1
-    },
-    "divisi_ide": {
-        "nama": "Content & Pitch Ideator",
-        "mulai": mulai_agen_2,
-        "selesai": selesai_agen_2,
-        "hasil": res_agen_2
-    }
+    "peneliti": res_peneliti,
+    "penulis": res_penulis,
+    "reviewer": res_reviewer
 }
 
 with open("laporan.json", "w", encoding="utf-8") as f:
     json.dump(laporan_data, f, ensure_ascii=False, indent=2)
 
-# Kirim ke Telegram dengan info absensi kantor
-pesan_telegram = f"""🏢 ABSENSI & LAPORAN KANTOR AI
+pesan_telegram = f"""🏢 LAPORAN HARIAN KANTOR AI
 📅 {tanggal_hari_ini}
 🟢 Masuk: {waktu_masuk} | 🔴 Pulang: {waktu_pulang}
 
-🎨 {laporan_data['divisi_trend']['nama']} ({mulai_agen_1} - {selesai_agen_1}):
-{res_agen_1}
+🔍 PENELITI:
+{res_peneliti}
 
-💡 {laporan_data['divisi_ide']['nama']} ({mulai_agen_2} - {selesai_agen_2}):
-{res_agen_2}"""
+✍️ PENULIS:
+{res_penulis}
+
+✅ REVIEWER (FINAL):
+{res_reviewer}"""
 
 url_tg = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-payload = json.dumps({
-    "chat_id": TELEGRAM_CHAT_ID,
-    "text": pesan_telegram
-}).encode("utf-8")
-
+payload = json.dumps({"chat_id": TELEGRAM_CHAT_ID, "text": pesan_telegram}).encode("utf-8")
 req_tg = urllib.request.Request(url_tg, data=payload, headers={"Content-Type": "application/json"})
 urllib.request.urlopen(req_tg)
