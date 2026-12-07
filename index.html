@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kantor AI</title>
+<style>
+:root{--lantai:#dfe7ea;--meja:#9a7b5a;--tinta:#1d2b33;--aksen:#1f8a8a;--sibuk:#e0a526;--selesai:#3b9b5b;--galat:#c2483d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:var(--tinta);background:#f4f6f7;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 4px}
+p{margin:0}
+.lantai{background:var(--lantai);border:3px solid #b9c6cc;border-radius:14px;padding:18px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.meja{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.layar{width:64px;height:40px;background:#26343c;border:3px solid #55656d;border-radius:5px;transition:background .3s}
+.meja.kerja .layar{background:var(--sibuk);box-shadow:0 0 14px var(--sibuk)}
+.meja.selesai .layar{background:var(--selesai)}
+.meja.galat .layar{background:var(--galat)}
+.orang{display:flex;flex-direction:column;align-items:center}
+.kepala{width:26px;height:26px;border-radius:50%;background:#f1c8a0}
+.badan{width:40px;height:32px;border-radius:12px 12px 4px 4px;background:var(--aksen)}
+.meja:nth-child(2) .badan{background:#7a5fb0}
+.meja:nth-child(3) .badan{background:#c46a3b}
+.meja.kerja .orang{animation:goyang .7s ease-in-out infinite}
+@keyframes goyang{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.meja.kerja .orang{animation:none}}
+.papan{width:92%;height:10px;background:var(--meja);border-radius:3px}
+.nama{font-weight:600}
+.status{font-size:.85rem;min-height:2.6em}
+label{display:block;margin-top:12px;font-weight:600}
+input,textarea{width:100%;padding:11px;font:inherit;margin-top:4px;border:1px solid #9aa9b0;border-radius:6px}
+button{margin-top:14px;padding:12px 22px;font:inherit;font-weight:600;border:0;border-radius:6px;background:var(--aksen);color:#fff}
+button:disabled{opacity:.5}
+small{color:#566770}
+details{margin-top:12px;background:#fff;border:1px solid #c9d3d8;border-radius:8px;padding:10px 12px}
+summary{font-weight:600}
+.hasil{white-space:pre-wrap;word-break:break-word;margin-top:8px}
+#galat{color:var(--galat);margin-top:12px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Kantor AI</h1>
+<p>Beri satu topik. Peneliti, penulis, lalu reviewer mengerjakannya bergantian.</p>
+
+<div class="lantai" aria-label="Ruang kantor">
+  <div class="meja" id="m-peneliti"><div class="layar"></div><div class="orang"><div class="kepala"></div><div class="badan"></div></div><div class="papan"></div><div class="nama">Peneliti</div><div class="status">Menunggu tugas</div></div>
+  <div class="meja" id="m-penulis"><div class="layar"></div><div class="orang"><div class="kepala"></div><div class="badan"></div></div><div class="papan"></div><div class="nama">Penulis</div><div class="status">Menunggu tugas</div></div>
+  <div class="meja" id="m-reviewer"><div class="layar"></div><div class="orang"><div class="kepala"></div><div class="badan"></div></div><div class="papan"></div><div class="nama">Reviewer</div><div class="status">Menunggu tugas</div></div>
+</div>
+
+<label for="topik">Topik atau tugas</label>
+<textarea id="topik" rows="3" placeholder="Contoh: manfaat tidur siang untuk produktivitas"></textarea>
+
+<label for="key">API key Gemini</label>
+<input id="key" type="password" autocomplete="off">
+<small>Disimpan hanya di browser tabletmu, tidak dikirim ke tempat lain selain Google.</small>
+
+<label for="model">Nama model</label>
+<input id="model" value="gemini-3.5-flash-lite">
+
+<button id="mulai">Mulai kerja</button>
+<div id="galat" role="alert"></div>
+
+<details id="d-peneliti"><summary>Hasil peneliti</summary><div class="hasil"></div></details>
+<details id="d-penulis"><summary>Hasil penulis</summary><div class="hasil"></div></details>
+<details id="d-reviewer"><summary>Hasil akhir dari reviewer</summary><div class="hasil"></div></details>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const AGEN = [
+  { id: "peneliti",
+    peran: "Kamu peneliti. Kumpulkan 6 sampai 8 poin kunci tentang topik yang diberikan, ringkas, dalam bahasa Indonesia. Jika tidak yakin pada suatu fakta, tulis \"(belum pasti)\" di poin itu.",
+    buat: (t) => t },
+  { id: "penulis",
+    peran: "Kamu penulis. Tulis draf yang jelas dan enak dibaca dalam bahasa Indonesia, hanya berdasarkan bahan yang diberikan.",
+    buat: (t, h) => "Topik: " + t + "\n\nBahan dari peneliti:\n" + h.peneliti + "\n\nTulis draf sekitar 200 kata." },
+  { id: "reviewer",
+    peran: "Kamu reviewer yang teliti. Bandingkan draf dengan bahan, perbaiki bagian yang keliru atau tidak didukung bahan, lalu tulis versi akhir.",
+    buat: (t, h) => "Topik: " + t + "\n\nBahan:\n" + h.peneliti + "\n\nDraf:\n" + h.penulis + "\n\nTulis versi akhir, lalu tutup dengan satu baris yang diawali \"Catatan:\" berisi perubahan yang kamu buat." }
+];
+
+// Simpan key dan model di browser; aman bila penyimpanan tidak tersedia
+try { $("key").value = localStorage.getItem("gk") || ""; $("model").value = localStorage.getItem("gm") || $("model").value; } catch (e) {}
+function simpan() { try { localStorage.setItem("gk", $("key").value.trim()); localStorage.setItem("gm", $("model").value.trim()); } catch (e) {} }
+
+function atur(id, kelas, teks) {
+  const m = $("m-" + id);
+  m.className = "meja" + (kelas ? " " + kelas : "");
+  m.querySelector(".status").textContent = teks;
+}
+const jeda = ms => new Promise(r => setTimeout(r, ms));
+
+async function panggil(model, key, sistem, teks) {
+  const res = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    { method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: sistem }] },
+        contents: [{ parts: [{ text: teks }] }]
+      }) });
+  const data = await res.json();
+  if (!res.ok) throw new Error("Status " + res.status + ": " + (data.error && data.error.message || "gagal"));
+  const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+  if (!parts) throw new Error("Model tidak memberi jawaban. Coba ubah topiknya.");
+  return parts.map(p => p.text || "").join("");
+}
+
+$("mulai").addEventListener("click", async () => {
+  const topik = $("topik").value.trim(), key = $("key").value.trim(), model = $("model").value.trim();
+  $("galat").textContent = "";
+  if (!topik || !key || !model) { $("galat").textContent = "Isi topik, API key, dan nama model dulu."; return; }
+  simpan();
+  $("mulai").disabled = true;
+  AGEN.forEach(a => { atur(a.id, "", "Menunggu giliran"); $("d-" + a.id).querySelector(".hasil").textContent = ""; });
+  const hasil = {};
+  let aktif = null;
+  try {
+    for (const a of AGEN) {
+      aktif = a.id;
+      atur(a.id, "kerja", "Sedang bekerja…");
+      hasil[a.id] = await panggil(model, key, a.peran, a.buat(topik, hasil));
+      $("d-" + a.id).querySelector(".hasil").textContent = hasil[a.id];
+      atur(a.id, "selesai", "Selesai");
+      await jeda(1500);
+    }
+    $("d-reviewer").open = true;
+  } catch (e) {
+    if (aktif) atur(aktif, "galat", "Gagal");
+    $("galat").textContent = e.message + (/429/.test(e.message) ? " Tunggu satu menit lalu coba lagi." : "");
+  }
+  $("mulai").disabled = false;
+});
+</script>
+</body>
+  </html>
+  
