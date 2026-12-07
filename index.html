@@ -399,8 +399,10 @@ function warnaLayar(a) {
 }
 function teksBubble(a) {
   if (S.mode === "istirahat") return "☕ Mikir (Limit)...";
+  if (a.diLounge && a.aktivitasTeks) return a.aktivitasTeks;
   return { kerja: "⌨️ Bekerja…", selesai: "✅ Selesai", galat: "❌ Gagal" }[a.status] || "";
 }
+
 function gerak(a, dt) {
   if (!a.wp.length) return false;
   const w = a.wp[0], dx = w[0] - a.x, dz = w[1] - a.z, d = Math.hypot(dx, dz), s = 3.4 * dt;
@@ -552,6 +554,36 @@ try {
   if (cfg.rpd) $("rpd").value = cfg.rpd;
 } catch (e) {}
 
+  /* ---------- Perilaku Otonom (Jalan-jalan, Bikin Kopi, Ambil Minum) ---------- */
+const AKTIVITAS_SANTAI = [
+  { teks: "☕ Bikin kopi...", pos: [-4.8, 3.3], hadap: 0 },
+  { teks: "🥤 Ambil minum...", pos: [-3.9, 3.3], hadap: 0 },
+  { teks: "🛋️ Cari inspirasi...", pos: [3.2, 3.3], hadap: 0 },
+  { teks: "📚 Cek referensi...", pos: [6.7, -1.5], hadap: Math.PI / 2 }
+];
+
+setInterval(() => {
+  if (S.mode !== "buka" || sibuk) return;
+  // Pilih 1 karyawan secara acak yang sedang diam
+  const nganggur = AGEN.filter(a => a.ada && !a.wp.length && a.status !== "kerja");
+  if (!nganggur.length) return;
+  const a = nganggur[Math.floor(Math.random() * nganggur.length)];
+
+  if (a.diLounge) {
+    // Jika sudah selesai santai, kembali ke meja kerja
+    a.wp = [[a.x, AISLE], [a.kx, AISLE], [a.kx, SEATZ]];
+    a.diLounge = false;
+    a.aktivitasTeks = "";
+  } else if (Math.random() < 0.65) {
+    // Jalan ke pantry/lounge
+    const act = AKTIVITAS_SANTAI[Math.floor(Math.random() * AKTIVITAS_SANTAI.length)];
+    a.wp = [[a.x, AISLE], [act.pos[0], AISLE], [act.pos[0], act.pos[1]]];
+    a.diLounge = true;
+    a.aktivitasTeks = act.teks;
+  }
+}, 7000);
+
+  
 bangunKantor();
 perbarui();
 muatLaporanOtomatis();
